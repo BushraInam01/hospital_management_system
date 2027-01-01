@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Our Doctors | Hospital Management System{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold">Our Doctors</h2>
+        <p class="text-muted mb-0">
+            Find a doctor and explore their professional information.
+        </p>
+    </div>
+
+    {% if user.role == "ADMIN" %}
+        <a href="{% url 'doctor-register' %}" class="btn btn-primary">
+            Register Doctor
+        </a>
+    {% endif %}
+</div>
+
+<div class="row g-4">
+    {% for doctor in doctors %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="rounded-circle bg-primary text-white
+                                    d-flex align-items-center justify-content-center
+                                    fw-bold me-3"
+                             style="width: 55px; height: 55px; font-size: 22px;">
+                            {{ doctor.user.first_name|first|default:doctor.user.username|first|upper }}
+                        </div>
+
+                        <div>
+                            <h5 class="fw-bold mb-1">
+                                Dr. {{ doctor.user.get_full_name|default:doctor.user.username }}
+                            </h5>
+                            <span class="badge bg-primary-subtle text-primary">
+                                {{ doctor.specialization }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <p class="mb-2">
+                        <strong>Qualification:</strong><br>
+                        {{ doctor.qualification }}
+                    </p>
+
+                    <p class="mb-2">
+                        <strong>Experience:</strong>
+                        {{ doctor.experience_years }} years
+                    </p>
+
+                    <p class="mb-2">
+                        <strong>Consultation Fee:</strong>
+                        Rs. {{ doctor.consultation_fee }}
+                    </p>
+
+                    <p class="mb-2">
+                        <strong>Phone:</strong>
+                        {{ doctor.phone }}
+                    </p>
+
+                    {% if doctor.bio %}
+                        <p class="text-muted small mt-3 mb-0">
+                            {{ doctor.bio }}
+                        </p>
+                    {% endif %}
+
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <div class="col-12">
+            <div class="card border-0 shadow-sm text-center p-5">
+                <h5>No Doctors Available</h5>
+                <p class="text-muted mb-0">
+                    Doctor profiles will appear here once registered.
+                </p>
+            </div>
+        </div>
+    {% endfor %}
+</div>
+
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Doctor Registration | Hospital Management System{% endblock %}
+
+{% block content %}
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+
+                <h3 class="mb-2">Doctor Registration</h3>
+
+                <p class="text-muted mb-4">
+                    Enter the doctor's professional information.
+                </p>
+
+                <form method="post">
+                    {% csrf_token %}
+
+                    {{ form.non_field_errors }}
+
+                    <div class="mb-3">
+                        <label class="form-label" for="{{ form.user.id_for_label }}">
+                            Doctor Account
+                        </label>
+                        {{ form.user }}
+                        {{ form.user.errors }}
+                    </div>
+
+                    <div class="row">
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="{{ form.specialization.id_for_label }}">
+                                Specialization
+                            </label>
+                            {{ form.specialization }}
+                            {{ form.specialization.errors }}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="{{ form.qualification.id_for_label }}">
+                                Qualification
+                            </label>
+                            {{ form.qualification }}
+                            {{ form.qualification.errors }}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="{{ form.experience_years.id_for_label }}">
+                                Experience (Years)
+                            </label>
+                            {{ form.experience_years }}
+                            {{ form.experience_years.errors }}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="{{ form.consultation_fee.id_for_label }}">
+                                Consultation Fee
+                            </label>
+                            {{ form.consultation_fee }}
+                            {{ form.consultation_fee.errors }}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="{{ form.phone.id_for_label }}">
+                                Phone
+                            </label>
+                            {{ form.phone }}
+                            {{ form.phone.errors }}
+                        </div>
+
+                        <div class="col-12 mb-3">
+                            <label class="form-label" for="{{ form.bio.id_for_label }}">
+                                Professional Bio
+                            </label>
+                            {{ form.bio }}
+                            {{ form.bio.errors }}
+                        </div>
+
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        Register Doctor
+                    </button>
+
+                </form>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

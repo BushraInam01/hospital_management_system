@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Add Medical History | Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+
+                <h3 class="mb-2">Add Medical History</h3>
+
+                <p class="text-muted mb-4">
+                    Patient:
+                    {{ patient.user.get_full_name|default:patient.user.username }}
+                </p>
+
+                <form method="post">
+                    {% csrf_token %}
+
+                    {{ form.non_field_errors }}
+
+                    <div class="mb-3">
+                        <label
+                            class="form-label"
+                            for="{{ form.condition.id_for_label }}"
+                        >
+                            Medical Condition
+                        </label>
+
+                        {{ form.condition }}
+                        {{ form.condition.errors }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label
+                            class="form-label"
+                            for="{{ form.description.id_for_label }}"
+                        >
+                            Description
+                        </label>
+
+                        {{ form.description }}
+                        {{ form.description.errors }}
+                    </div>
+
+                    <div class="mb-4">
+                        <label
+                            class="form-label"
+                            for="{{ form.diagnosed_on.id_for_label }}"
+                        >
+                            Diagnosed On
+                        </label>
+
+                        {{ form.diagnosed_on }}
+                        {{ form.diagnosed_on.errors }}
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        Save Medical History
+                    </button>
+
+                    <a
+                        href="{% url 'patient-medical-history' patient.id %}"
+                        class="btn btn-outline-secondary"
+                    >
+                        Cancel
+                    </a>
+
+                </form>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

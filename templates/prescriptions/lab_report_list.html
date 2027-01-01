@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}Lab Reports | Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3>Lab Reports</h3>
+        <p class="text-muted mb-0">View patient laboratory reports.</p>
+    </div>
+
+    {% if user.role == "DOCTOR" %}
+        <a href="{% url 'lab-report-request' %}" class="btn btn-primary">
+            Request Lab Test
+        </a>
+    {% endif %}
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body">
+        {% if reports %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Patient</th>
+                            <th>Doctor</th>
+                            <th>Test Name</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                            <th>Result</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for report in reports %}
+                            <tr>
+                                <td>{{ report.patient }}</td>
+                                <td>{{ report.doctor }}</td>
+                                <td>{{ report.test_name }}</td>
+                                <td>{{ report.created_at|date:"d M Y" }}</td>
+
+                                <td>
+                                    {% if report.status == "COMPLETED" %}
+                                        <span class="badge bg-success">Completed</span>
+                                    {% else %}
+                                        <span class="badge bg-warning text-dark">Pending</span>
+                                    {% endif %}
+                                </td>
+
+                                <td>{{ report.result|default:"Not available" }}</td>
+
+                                <td>
+                                    {% if user.role == "ADMIN" or user.role == "DOCTOR" %}
+                                        <a href="{% url 'lab-report-update' report.pk %}"
+                                           class="btn btn-sm btn-outline-primary">
+                                            Update
+                                        </a>
+                                    {% endif %}
+
+                                    {% if report.report_file %}
+                                        <a href="{% url 'lab-report-download' report.pk %}"
+                                           class="btn btn-sm btn-outline-success">
+                                            Download
+                                        </a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <h5>No Lab Reports Found</h5>
+                <p class="text-muted mb-0">
+                    No laboratory reports are available.
+                </p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

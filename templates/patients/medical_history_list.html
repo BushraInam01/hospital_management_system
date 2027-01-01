@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Medical History | Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h3 class="mb-1">Medical History</h3>
+                        <p class="text-muted mb-0">
+                            Patient: {{ patient.user.get_full_name|default:patient.user.username }}
+                        </p>
+                    </div>
+
+                    {% if can_add_history %}
+                        <a
+                            href="{% url 'patient-medical-history-add' patient.id %}"
+                            class="btn btn-primary"
+                        >
+                            Add Medical History
+                        </a>
+                    {% endif %}
+                </div>
+
+                {% if histories %}
+                    {% for history in histories %}
+                        <div class="card border mb-3">
+                            <div class="card-body">
+                                <h5 class="card-title">
+                                    {{ history.condition }}
+                                </h5>
+
+                                <p class="card-text">
+                                    {{ history.description }}
+                                </p>
+
+                                <p class="text-muted mb-1">
+                                    <strong>Diagnosed On:</strong>
+                                    {{ history.diagnosed_on|default:"Not specified" }}
+                                </p>
+
+                                <p class="text-muted mb-0">
+                                    <strong>Recorded By:</strong>
+                                    {% if history.recorded_by %}
+                                        {{ history.recorded_by.get_full_name|default:history.recorded_by.username }}
+                                    {% else %}
+                                        Not available
+                                    {% endif %}
+                                </p>
+
+                                <small class="text-muted">
+                                    Added: {{ history.created_at|date:"d M Y, h:i A" }}
+                                </small>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="alert alert-info">
+                        No medical history records found for this patient.
+                    </div>
+                {% endif %}
+
+                <a href="{% url 'patient-register' %}" class="btn btn-outline-secondary">
+                    Back to Patient Registration
+                </a>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

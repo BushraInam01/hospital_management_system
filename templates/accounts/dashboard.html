@@ -1,0 +1,851 @@
+{% extends "base.html" %}
+
+{% block title %}{{ role_display }} Dashboard | MediCare HMS{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dashboard-page {
+        max-width: 1600px;
+        margin: 0 auto;
+        color: #172b4d;
+    }
+
+    .dashboard-hero {
+        position: relative;
+        overflow: hidden;
+        padding: 34px 38px;
+        border-radius: 18px;
+        color: #fff;
+        background: linear-gradient(115deg, #10264e, #174a83 65%, #2674b9);
+        box-shadow: 0 12px 30px rgba(23, 58, 105, .13);
+        margin-bottom: 30px;
+    }
+
+    .dashboard-hero::before,
+    .dashboard-hero::after {
+        content: "";
+        position: absolute;
+        border: 1px solid rgba(255,255,255,.10);
+        border-radius: 50%;
+        pointer-events: none;
+    }
+
+    .dashboard-hero::before {
+        width: 260px;
+        height: 260px;
+        right: 8%;
+        top: -155px;
+    }
+
+    .dashboard-hero::after {
+        width: 190px;
+        height: 190px;
+        right: 2%;
+        bottom: -135px;
+    }
+
+    .hero-content {
+        position: relative;
+        z-index: 1;
+    }
+
+    .hero-eyebrow {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1.8px;
+        text-transform: uppercase;
+        color: #b8d8ff;
+        margin-bottom: 12px;
+    }
+
+    .hero-title {
+        font-size: clamp(24px, 3vw, 34px);
+        font-weight: 750;
+        letter-spacing: -.8px;
+        margin-bottom: 10px;
+    }
+
+    .hero-subtitle {
+        color: #d8e8fa;
+        font-size: 14px;
+        margin-bottom: 0;
+    }
+
+    .hero-date {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 11px 16px;
+        border: 1px solid rgba(255,255,255,.2);
+        border-radius: 10px;
+        background: rgba(255,255,255,.10);
+        color: #fff;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .section-heading {
+        font-size: 18px;
+        font-weight: 750;
+        color: #172b4d;
+        margin-bottom: 5px;
+    }
+
+    .section-subtitle {
+        color: #8190a5;
+        font-size: 12px;
+        margin-bottom: 0;
+    }
+
+    .dashboard-stat-card {
+        height: 100%;
+        min-height: 166px;
+        padding: 21px;
+        border: 1px solid #e9eef5;
+        border-radius: 15px;
+        background: #fff;
+        box-shadow: 0 3px 12px rgba(25, 48, 78, .035);
+        transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+    .dashboard-stat-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 24px rgba(25, 48, 78, .09);
+    }
+
+    .stat-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 19px;
+    }
+
+    .stat-icon {
+        width: 43px;
+        height: 43px;
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        border-radius: 12px;
+        font-size: 19px;
+    }
+
+    .stat-icon.blue {
+        color: #2563eb;
+        background: #eaf1ff;
+    }
+
+    .stat-icon.green {
+        color: #079669;
+        background: #e6f8f1;
+    }
+
+    .stat-icon.purple {
+        color: #7950c7;
+        background: #f1ebff;
+    }
+
+    .stat-icon.orange {
+        color: #d97706;
+        background: #fff3e5;
+    }
+
+    .stat-icon.teal {
+        color: #0d9488;
+        background: #e4f8f6;
+    }
+
+    .stat-icon.red {
+        color: #dc5364;
+        background: #ffedf0;
+    }
+
+    .stat-count {
+        font-size: 30px;
+        line-height: 1;
+        font-weight: 750;
+        color: #172b4d;
+        margin-bottom: 8px;
+    }
+
+    .stat-label {
+        color: #77869b;
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: 13px;
+    }
+
+    .stat-link {
+        color: #2463a6;
+        text-decoration: none;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .stat-link:hover {
+        color: #123d70;
+    }
+
+    .dashboard-panel {
+        background: #fff;
+        border: 1px solid #e9eef5;
+        border-radius: 15px;
+        padding: 23px;
+        box-shadow: 0 3px 12px rgba(25, 48, 78, .035);
+        height: 100%;
+    }
+
+    .panel-heading {
+        font-size: 15px;
+        font-weight: 750;
+        color: #203653;
+        margin-bottom: 5px;
+    }
+
+    .panel-description {
+        color: #8a98aa;
+        font-size: 11px;
+        margin-bottom: 22px;
+    }
+
+    .status-row {
+        margin-bottom: 20px;
+    }
+
+    .status-label {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: 8px;
+    }
+
+    .status-progress {
+        display: block;
+        width: 100%;
+        height: 9px;
+        border: none;
+        border-radius: 20px;
+        overflow: hidden;
+        appearance: none;
+        -webkit-appearance: none;
+        background: #edf1f6;
+    }
+
+    .status-progress::-webkit-progress-bar {
+        background: #edf1f6;
+        border-radius: 20px;
+    }
+
+    .status-progress::-webkit-progress-value {
+        border-radius: 20px;
+    }
+
+    .status-progress::-moz-progress-bar {
+        border-radius: 20px;
+    }
+
+    .fill-pending::-webkit-progress-value,
+    .fill-pending::-moz-progress-bar {
+        background: #e9a23b;
+    }
+
+    .fill-confirmed::-webkit-progress-value,
+    .fill-confirmed::-moz-progress-bar {
+        background: #3185d8;
+    }
+
+    .fill-completed::-webkit-progress-value,
+    .fill-completed::-moz-progress-bar {
+        background: #20a47b;
+    }
+
+    .fill-cancelled::-webkit-progress-value,
+    .fill-cancelled::-moz-progress-bar {
+        background: #dc6470;
+    }
+
+    .status-total {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 16px;
+        margin-top: 8px;
+        border-top: 1px solid #edf1f6;
+        color: #8290a3;
+        font-size: 12px;
+    }
+
+    .status-total strong {
+        color: #203653;
+        font-size: 17px;
+    }
+
+    .upcoming-box {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        padding: 17px;
+        margin-top: 20px;
+        border: 1px solid #e1ebf8;
+        background: #f5f9ff;
+        border-radius: 12px;
+    }
+
+    .upcoming-icon {
+        width: 42px;
+        height: 42px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 11px;
+        color: #2766b2;
+        background: #e4efff;
+        font-size: 18px;
+        flex-shrink: 0;
+    }
+
+    .upcoming-number {
+        font-size: 21px;
+        font-weight: 750;
+        color: #193c6b;
+        line-height: 1.2;
+    }
+
+    .upcoming-label {
+        color: #8190a5;
+        font-size: 11px;
+        margin-top: 3px;
+    }
+
+    .quick-action {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 15px;
+        height: 100%;
+        color: #203653;
+        text-decoration: none;
+        border: 1px solid #e9eef5;
+        border-radius: 12px;
+        background: #fff;
+        transition: all .2s ease;
+    }
+
+    .quick-action:hover {
+        border-color: #a9c7ed;
+        background: #f7faff;
+        transform: translateY(-2px);
+        color: #174a83;
+    }
+
+    .quick-action-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 11px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        color: #2866aa;
+        background: #eaf2ff;
+        font-size: 18px;
+    }
+
+    .quick-action-title {
+        font-size: 12px;
+        font-weight: 700;
+        margin-bottom: 4px;
+    }
+
+    .quick-action-description {
+        font-size: 10px;
+        color: #8a98aa;
+        margin-bottom: 0;
+    }
+
+    .appointment-table {
+        margin-bottom: 0;
+        vertical-align: middle;
+    }
+
+    .appointment-table thead th {
+        padding: 13px 12px;
+        background: #f7f9fc;
+        color: #718198;
+        border-bottom: 1px solid #e9eef5;
+        font-size: 10px;
+        font-weight: 750;
+        text-transform: uppercase;
+        letter-spacing: .5px;
+        white-space: nowrap;
+    }
+
+    .appointment-table tbody td {
+        padding: 15px 12px;
+        border-bottom: 1px solid #f0f3f7;
+        color: #43536a;
+        font-size: 11px;
+    }
+
+    .appointment-table tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    .person-name {
+        color: #203653;
+        font-weight: 700;
+        font-size: 11px;
+    }
+
+    .person-role {
+        color: #94a0b0;
+        font-size: 10px;
+        margin-top: 3px;
+    }
+
+    .appointment-status {
+        display: inline-block;
+        padding: 5px 9px;
+        border-radius: 20px;
+        font-size: 9px;
+        font-weight: 750;
+        white-space: nowrap;
+    }
+
+    .badge-pending {
+        color: #a56a0b;
+        background: #fff3d9;
+    }
+
+    .badge-confirmed {
+        color: #2463a6;
+        background: #e8f1ff;
+    }
+
+    .badge-completed {
+        color: #087b59;
+        background: #e3f7ef;
+    }
+
+    .badge-cancelled {
+        color: #bd4352;
+        background: #ffeaed;
+    }
+
+    .empty-state {
+        padding: 35px 15px;
+        text-align: center;
+        color: #91a0b2;
+        font-size: 12px;
+    }
+
+    .empty-state i {
+        display: block;
+        font-size: 29px;
+        margin-bottom: 10px;
+        color: #b4c1d1;
+    }
+
+    .dashboard-security {
+        padding: 15px 18px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border: 1px solid #e6edf5;
+        border-radius: 11px;
+        background: #f8fafd;
+        color: #77869a;
+        font-size: 11px;
+    }
+
+    .dashboard-security i {
+        color: #27846b;
+        font-size: 17px;
+    }
+
+    @media (max-width: 767px) {
+        .dashboard-hero {
+            padding: 25px 22px;
+        }
+
+        .hero-date {
+            margin-top: 18px;
+        }
+
+        .dashboard-panel {
+            padding: 18px;
+        }
+
+        .appointment-table {
+            min-width: 650px;
+        }
+    }
+</style>
+{% endblock %}
+
+
+{% block content %}
+<div class="dashboard-page">
+
+    <!-- Welcome header -->
+    <section class="dashboard-hero">
+        <div class="hero-content">
+            <div class="row align-items-center">
+                <div class="col-lg-8">
+                    <div class="hero-eyebrow">
+                        MediCare Hospital Management System
+                    </div>
+
+                    <h1 class="hero-title">
+                        Welcome back, {{ user.get_full_name|default:user.username }}
+                    </h1>
+
+                    <p class="hero-subtitle">
+                        Here's your {{ role_display|lower }} overview.
+                        Manage your hospital activities from one place.
+                    </p>
+                </div>
+
+                <div class="col-lg-4 text-lg-end">
+                    <div class="hero-date">
+                        <i class="bi bi-calendar3"></i>
+                        {{ today|date:"l, d M Y" }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+
+    <!-- Statistics -->
+    <section class="mb-4">
+        <div class="mb-3">
+            <h2 class="section-heading">Dashboard Overview</h2>
+            <p class="section-subtitle">
+                Your latest hospital statistics at a glance.
+            </p>
+        </div>
+
+        <div class="row g-3">
+            {% for stat in stats %}
+                <div class="col-sm-6 col-xl-4">
+                    <div class="dashboard-stat-card">
+
+                        <div class="stat-top">
+                            <div class="stat-icon {{ stat.color }}">
+                                <i class="bi {{ stat.icon }}"></i>
+                            </div>
+
+                            <span class="text-muted small">
+                                <i class="bi bi-graph-up"></i>
+                            </span>
+                        </div>
+
+                        <div class="stat-count">
+                            {{ stat.count }}
+                        </div>
+
+                        <div class="stat-label">
+                            {{ stat.label }}
+                        </div>
+
+                        {% if stat.label != "Total Doctors" or role == "ADMIN" %}
+                            <a href="{% url stat.url %}" class="stat-link">
+                                {{ stat.link_text }}
+                                <i class="bi bi-arrow-right ms-1"></i>
+                            </a>
+                        {% endif %}
+
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+
+
+    <!-- Appointment analytics -->
+    <section class="row g-3 mb-4">
+
+        <div class="col-lg-7">
+            <div class="dashboard-panel">
+
+                <h3 class="panel-heading">Appointment Overview</h3>
+                <p class="panel-description">
+                    Current appointment status distribution.
+                </p>
+
+                <div class="status-row">
+                    <div class="status-label">
+                        <span>Pending</span>
+                        <span>
+                            {{ appointment_status_counts.PENDING }}
+                            ({{ appointment_status_percentages.PENDING }}%)
+                        </span>
+                    </div>
+
+                    <progress
+                        class="status-progress fill-pending"
+                        value="{{ appointment_status_percentages.PENDING }}"
+                        max="100"
+                        aria-label="Pending appointments">
+                    </progress>
+                </div>
+
+                <div class="status-row">
+                    <div class="status-label">
+                        <span>Confirmed</span>
+                        <span>
+                            {{ appointment_status_counts.CONFIRMED }}
+                            ({{ appointment_status_percentages.CONFIRMED }}%)
+                        </span>
+                    </div>
+
+                    <progress
+                        class="status-progress fill-confirmed"
+                        value="{{ appointment_status_percentages.CONFIRMED }}"
+                        max="100"
+                        aria-label="Confirmed appointments">
+                    </progress>
+                </div>
+
+                <div class="status-row">
+                    <div class="status-label">
+                        <span>Completed</span>
+                        <span>
+                            {{ appointment_status_counts.COMPLETED }}
+                            ({{ appointment_status_percentages.COMPLETED }}%)
+                        </span>
+                    </div>
+
+                    <progress
+                        class="status-progress fill-completed"
+                        value="{{ appointment_status_percentages.COMPLETED }}"
+                        max="100"
+                        aria-label="Completed appointments">
+                    </progress>
+                </div>
+
+                <div class="status-row mb-0">
+                    <div class="status-label">
+                        <span>Cancelled</span>
+                        <span>
+                            {{ appointment_status_counts.CANCELLED }}
+                            ({{ appointment_status_percentages.CANCELLED }}%)
+                        </span>
+                    </div>
+
+                    <progress
+                        class="status-progress fill-cancelled"
+                        value="{{ appointment_status_percentages.CANCELLED }}"
+                        max="100"
+                        aria-label="Cancelled appointments">
+                    </progress>
+                </div>
+
+                <div class="status-total">
+                    <span>Total appointments</span>
+                    <strong>{{ appointment_status_total }}</strong>
+                </div>
+
+            </div>
+        </div>
+
+
+        <div class="col-lg-5">
+            <div class="dashboard-panel">
+
+                <h3 class="panel-heading">Upcoming Appointments</h3>
+                <p class="panel-description">
+                    Pending and confirmed visits from today onwards.
+                </p>
+
+                <div class="upcoming-box">
+                    <div class="upcoming-icon">
+                        <i class="bi bi-calendar2-week"></i>
+                    </div>
+
+                    <div>
+                        <div class="upcoming-number">
+                            {{ upcoming_appointments_count }}
+                        </div>
+                        <div class="upcoming-label">
+                            Upcoming appointments
+                        </div>
+                    </div>
+                </div>
+
+                {% if role == "PATIENT" %}
+                    <div class="upcoming-box">
+                        <div class="upcoming-icon">
+                            <i class="bi bi-heart-pulse"></i>
+                        </div>
+
+                        <div>
+                            <div class="upcoming-number">
+                                {{ medical_history_count }}
+                            </div>
+                            <div class="upcoming-label">
+                                Medical history records
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+
+                <div class="mt-4">
+                    <a href="{% url 'appointment-list' %}"
+                       class="btn btn-primary btn-sm px-3">
+                        View Appointments
+                        <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+
+            </div>
+        </div>
+
+    </section>
+
+
+    <!-- Quick actions -->
+    {% if quick_actions %}
+        <section class="dashboard-panel mb-4">
+
+            <div class="mb-3">
+                <h3 class="panel-heading">Quick Actions</h3>
+                <p class="panel-description">
+                    Frequently used hospital operations and services.
+                </p>
+            </div>
+
+            <div class="row g-3">
+                {% for action in quick_actions %}
+                    <div class="col-md-6 col-xl-4">
+                        <a href="{% url action.url %}" class="quick-action">
+
+                            <div class="quick-action-icon">
+                                <i class="bi {{ action.icon }}"></i>
+                            </div>
+
+                            <div>
+                                <div class="quick-action-title">
+                                    {{ action.label }}
+                                </div>
+
+                                <p class="quick-action-description">
+                                    {{ action.description }}
+                                </p>
+                            </div>
+
+                            <i class="bi bi-arrow-up-right ms-auto"></i>
+
+                        </a>
+                    </div>
+                {% endfor %}
+            </div>
+
+        </section>
+    {% endif %}
+
+
+    <!-- Recent appointments -->
+    <section class="dashboard-panel mb-4">
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+                <h3 class="panel-heading">Recent Appointments</h3>
+                <p class="panel-description mb-0">
+                    Latest appointment activity in your account.
+                </p>
+            </div>
+
+            <a href="{% url 'appointment-list' %}"
+               class="btn btn-outline-primary btn-sm">
+                View All
+                <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+
+        {% if recent_appointments %}
+            <div class="table-responsive">
+                <table class="table appointment-table">
+
+                    <thead>
+                        <tr>
+                            <th>Patient</th>
+                            <th>Doctor</th>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for appointment in recent_appointments %}
+                            <tr>
+
+                                <td>
+                                    <div class="person-name">
+                                        {{ appointment.patient.user.get_full_name|default:appointment.patient.user.username }}
+                                    </div>
+                                    <div class="person-role">Patient</div>
+                                </td>
+
+                                <td>
+                                    <div class="person-name">
+                                        {{ appointment.doctor.user.get_full_name|default:appointment.doctor.user.username }}
+                                    </div>
+                                    <div class="person-role">
+                                        {{ appointment.doctor.specialization }}
+                                    </div>
+                                </td>
+
+                                <td>
+                                    {{ appointment.appointment_date|date:"d M Y" }}
+                                </td>
+
+                                <td>
+                                    {{ appointment.start_time|time:"h:i A" }}
+                                </td>
+
+                                <td>
+                                    <span class="appointment-status
+                                        {% if appointment.status == 'PENDING' %}badge-pending
+                                        {% elif appointment.status == 'CONFIRMED' %}badge-confirmed
+                                        {% elif appointment.status == 'COMPLETED' %}badge-completed
+                                        {% else %}badge-cancelled{% endif %}">
+                                        {{ appointment.get_status_display }}
+                                    </span>
+                                </td>
+
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+            </div>
+
+        {% else %}
+            <div class="empty-state">
+                <i class="bi bi-calendar-x"></i>
+                No appointments available yet.
+            </div>
+        {% endif %}
+
+    </section>
+
+
+    <!-- Security notice -->
+    <div class="dashboard-security">
+        <i class="bi bi-shield-check"></i>
+
+        <span>
+            <strong>Privacy & Security:</strong>
+            Your dashboard displays information according to your assigned
+            hospital role and access permissions.
+        </span>
+    </div>
+
+</div>
+{% endblock %}

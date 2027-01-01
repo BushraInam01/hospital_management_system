@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}MediCare HMS{% endblock %}</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --navy: #142442;
+            --navy-light: #1d3459;
+            --blue: #3867c8;
+            --blue-light: #edf3ff;
+            --page-bg: #f5f7fb;
+            --text: #25334a;
+            --muted: #8793a5;
+            --border: #e9edf3;
+            --sidebar-width: 255px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--page-bg);
+            color: var(--text);
+            font-family: "DM Sans", Arial, sans-serif;
+            font-size: 14px;
+        }
+
+        a {
+            text-decoration: none;
+        }
+
+        /* Sidebar */
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 1050;
+            width: var(--sidebar-width);
+            padding: 25px 16px;
+            overflow-y: auto;
+            background: var(--navy);
+            color: #fff;
+            transition: transform .25s ease;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 5px 10px 31px;
+            color: #fff;
+            font-size: 19px;
+            font-weight: 800;
+            letter-spacing: -.5px;
+        }
+
+        .brand:hover {
+            color: #fff;
+        }
+
+        .brand-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 39px;
+            height: 39px;
+            border-radius: 11px;
+            background: #315a9d;
+            color: #fff;
+            font-size: 20px;
+        }
+
+        .brand small {
+            display: block;
+            margin-top: 2px;
+            color: #aabbd4;
+            font-size: 9px;
+            font-weight: 600;
+            letter-spacing: 1.4px;
+        }
+
+        .sidebar-label {
+            padding: 14px 12px 10px;
+            color: #8092b0;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1.3px;
+            text-transform: uppercase;
+        }
+
+        .sidebar .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            min-height: 43px;
+            margin-bottom: 5px;
+            padding: 10px 13px;
+            border-radius: 9px;
+            color: #bdc9dc;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all .2s ease;
+        }
+
+        .sidebar .nav-link i {
+            width: 19px;
+            font-size: 16px;
+            text-align: center;
+        }
+
+        .sidebar .nav-link:hover {
+            background: rgba(255,255,255,.075);
+            color: #fff;
+        }
+
+        .sidebar .nav-link.active {
+            background: #315a9d;
+            color: #fff;
+            box-shadow: 0 5px 14px rgba(0,0,0,.12);
+        }
+
+        .sidebar-divider {
+            height: 1px;
+            margin: 15px 10px;
+            background: rgba(255,255,255,.09);
+        }
+
+        .sidebar-bottom {
+            margin: 30px 5px 5px;
+            padding: 15px;
+            border: 1px solid rgba(255,255,255,.09);
+            border-radius: 11px;
+            background: rgba(255,255,255,.045);
+        }
+
+        .sidebar-bottom-title {
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .sidebar-bottom-text {
+            margin-top: 5px;
+            color: #aabbd4;
+            font-size: 10px;
+            line-height: 1.6;
+        }
+
+        /* Main area */
+
+        .main-wrapper {
+            display: flex;
+            min-height: 100vh;
+            margin-left: var(--sidebar-width);
+            flex-direction: column;
+        }
+
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            display: flex;
+            min-height: 76px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 12px 34px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(255,255,255,.96);
+            backdrop-filter: blur(12px);
+        }
+
+        .topbar-heading {
+            color: var(--navy);
+            font-size: 15px;
+            font-weight: 800;
+        }
+
+        .topbar-subtitle {
+            margin-top: 3px;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .user-avatar {
+            display: flex;
+            width: 39px;
+            height: 39px;
+            flex-shrink: 0;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #dce7fb;
+            border-radius: 50%;
+            background: #edf3ff;
+            color: #315a9d;
+            font-size: 15px;
+            font-weight: 800;
+        }
+
+        .user-name {
+            color: var(--navy);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .user-role {
+            margin-top: 2px;
+            color: var(--muted);
+            font-size: 10px;
+        }
+
+        .logout-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 12px;
+            border: 1px solid #f0d6d9;
+            border-radius: 8px;
+            background: #fff;
+            color: #bd5360;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .logout-btn:hover {
+            background: #fff2f3;
+            color: #a63d4a;
+        }
+
+        .content-area {
+            flex: 1;
+            width: 100%;
+            padding: 30px 34px;
+        }
+
+        .page-footer {
+            padding: 17px 30px;
+            border-top: 1px solid var(--border);
+            background: #fff;
+            color: var(--muted);
+            font-size: 11px;
+            text-align: center;
+        }
+
+        .mobile-toggle {
+            display: none;
+            width: 39px;
+            height: 39px;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            background: #fff;
+            color: var(--navy);
+        }
+
+        .sidebar-backdrop {
+            display: none;
+        }
+
+        /* Guest pages */
+
+        .guest-layout {
+            min-height: 100vh;
+            width: 100%;
+            background: var(--page-bg);
+        }
+
+        .guest-layout .alert {
+            max-width: 920px;
+            margin: 15px auto;
+        }
+
+        /* Responsive */
+
+        @media (max-width: 1100px) {
+            :root {
+                --sidebar-width: 225px;
+            }
+
+            .content-area {
+                padding: 25px 22px;
+            }
+
+            .topbar {
+                padding-right: 22px;
+                padding-left: 22px;
+            }
+        }
+
+        @media (max-width: 991px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .sidebar.show {
+                transform: translateX(0);
+            }
+
+            .sidebar-backdrop.show {
+                position: fixed;
+                inset: 0;
+                z-index: 1040;
+                display: block;
+                background: rgba(12, 25, 46, .48);
+            }
+
+            .main-wrapper {
+                margin-left: 0;
+            }
+
+            .mobile-toggle {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .topbar {
+                min-height: 68px;
+                padding: 10px 16px;
+            }
+
+            .content-area {
+                padding: 22px 16px;
+            }
+        }
+
+        @media (max-width: 575px) {
+            .topbar-heading {
+                font-size: 13px;
+            }
+
+            .user-info {
+                gap: 8px;
+            }
+
+            .logout-btn {
+                padding: 8px;
+            }
+
+            .logout-btn span {
+                display: none;
+            }
+
+            .content-area {
+                padding: 18px 12px;
+            }
+        }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+
+{% if user.is_authenticated %}
+
+<div class="app-layout">
+
+    <aside class="sidebar" id="sidebar">
+
+        <a href="{% url 'dashboard' %}" class="brand">
+            <span class="brand-icon">
+                <i class="bi bi-hospital"></i>
+            </span>
+            <span>
+                MediCare HMS
+                <small>HEALTHCARE MANAGEMENT</small>
+            </span>
+        </a>
+
+        <div class="sidebar-label">Main Menu</div>
+
+        <nav class="nav flex-column">
+
+            <a href="{% url 'dashboard' %}"
+               class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                <i class="bi bi-grid-1x2-fill"></i>
+                Dashboard
+            </a>
+
+            <a href="{% url 'doctor-list' %}"
+               class="nav-link {% if request.resolver_match.url_name == 'doctor-list' %}active{% endif %}">
+                <i class="bi bi-person-badge"></i>
+                Doctors
+            </a>
+
+            <a href="{% url 'appointment-list' %}"
+               class="nav-link {% if request.resolver_match.url_name == 'appointment-list' %}active{% endif %}">
+                <i class="bi bi-calendar2-check"></i>
+                Appointments
+            </a>
+
+            <a href="{% url 'prescription-list' %}"
+               class="nav-link {% if request.resolver_match.url_name == 'prescription-list' %}active{% endif %}">
+                <i class="bi bi-prescription2"></i>
+                Prescriptions
+            </a>
+
+            <a href="{% url 'lab-report-list' %}"
+               class="nav-link {% if request.resolver_match.url_name == 'lab-report-list' %}active{% endif %}">
+                <i class="bi bi-file-earmark-medical"></i>
+                Lab Reports
+            </a>
+
+            <a href="{% url 'invoice-list' %}"
+               class="nav-link {% if request.resolver_match.url_name == 'invoice-list' %}active{% endif %}">
+                <i class="bi bi-receipt"></i>
+                Billing & Invoices
+            </a>
+
+        </nav>
+
+        {% if user.role == "ADMIN" %}
+
+            <div class="sidebar-divider"></div>
+            <div class="sidebar-label">Administration</div>
+
+            <nav class="nav flex-column">
+
+                <a href="{% url 'patient-register' %}"
+                   class="nav-link {% if request.resolver_match.url_name == 'patient-register' %}active{% endif %}">
+                    <i class="bi bi-person-plus"></i>
+                    Register Patient
+                </a>
+
+                <a href="{% url 'doctor-register' %}"
+                   class="nav-link {% if request.resolver_match.url_name == 'doctor-register' %}active{% endif %}">
+                    <i class="bi bi-person-add"></i>
+                    Register Doctor
+                </a>
+
+                <a href="{% url 'doctor-schedule' %}"
+                   class="nav-link {% if request.resolver_match.url_name == 'doctor-schedule' %}active{% endif %}">
+                    <i class="bi bi-clock-history"></i>
+                    Doctor Schedule
+                </a>
+
+            </nav>
+
+        {% endif %}
+
+        <div class="sidebar-bottom">
+            <div class="sidebar-bottom-title">
+                <i class="bi bi-shield-check me-1"></i>
+                Secure Hospital Portal
+            </div>
+            <div class="sidebar-bottom-text">
+                Authorized access to hospital management services.
+            </div>
+        </div>
+
+    </aside>
+
+    <div class="sidebar-backdrop" id="sidebarBackdrop"
+         onclick="closeSidebar()"></div>
+
+    <div class="main-wrapper">
+
+        <header class="topbar">
+
+            <div class="d-flex align-items-center gap-3">
+
+                <button
+                    class="mobile-toggle"
+                    type="button"
+                    onclick="toggleSidebar()"
+                    aria-label="Toggle navigation"
+                    aria-controls="sidebar"
+                    aria-expanded="false"
+                    id="sidebarToggle"
+                >
+                    <i class="bi bi-list fs-5"></i>
+                </button>
+
+                <div>
+                    <div class="topbar-heading">Hospital Management System</div>
+                    <div class="topbar-subtitle">Healthcare administration portal</div>
+                </div>
+
+            </div>
+
+            <div class="user-info">
+
+                <div class="user-avatar">
+                    {{ user.username|first|upper }}
+                </div>
+
+                <div class="d-none d-sm-block">
+                    <div class="user-name">
+                        {{ user.get_full_name|default:user.username }}
+                    </div>
+                    <div class="user-role">{{ user.get_role_display }}</div>
+                </div>
+
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="logout-btn">
+                        <i class="bi bi-box-arrow-right"></i>
+                        <span>Logout</span>
+                    </button>
+                </form>
+
+            </div>
+
+        </header>
+
+        <main class="content-area">
+
+{% else %}
+
+<div class="guest-layout">
+    <main class="container-fluid p-0">
+
+{% endif %}
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    {% block content %}{% endblock %}
+
+{% if user.is_authenticated %}
+
+        </main>
+
+        <footer class="page-footer">
+            © 2027 MediCare Hospital Management System. All rights reserved.
+        </footer>
+
+    </div>
+</div>
+
+{% else %}
+
+    </main>
+</div>
+
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    function toggleSidebar() {
+        const sidebar = document.getElementById("sidebar");
+        const backdrop = document.getElementById("sidebarBackdrop");
+        const toggle = document.getElementById("sidebarToggle");
+
+        if (!sidebar) return;
+
+        const isOpen = sidebar.classList.toggle("show");
+        backdrop.classList.toggle("show", isOpen);
+        toggle.setAttribute("aria-expanded", String(isOpen));
+    }
+
+    function closeSidebar() {
+        const sidebar = document.getElementById("sidebar");
+        const backdrop = document.getElementById("sidebarBackdrop");
+        const toggle = document.getElementById("sidebarToggle");
+
+        if (!sidebar) return;
+
+        sidebar.classList.remove("show");
+        backdrop.classList.remove("show");
+        toggle.setAttribute("aria-expanded", "false");
+    }
+</script>
+
+{% block extra_js %}{% endblock %}
+
+</body>
+</html>
