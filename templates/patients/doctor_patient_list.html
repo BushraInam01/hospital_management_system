@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}My Patients | Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h3 class="mb-1">My Patients</h3>
+                <p class="text-muted">Patients with appointments assigned to you.</p>
+
+                {% if patients %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Patient</th>
+                                    <th>Email</th>
+                                    <th>Phone</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for patient in patients %}
+                                    <tr>
+                                        <td>{{ patient.user.get_full_name|default:patient.user.username }}</td>
+                                        <td>{{ patient.user.email|default:"Not available" }}</td>
+                                        <td>{{ patient.phone|default:"Not available" }}</td>
+                                        <td>
+                                            <a href="{% url 'patient-medical-history' patient.id %}"
+                                               class="btn btn-sm btn-outline-primary">
+                                                View Medical History
+                                            </a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="alert alert-info">
+                        No patients found for your appointments.
+                    </div>
+                {% endif %}
+
+                <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">
+                    Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

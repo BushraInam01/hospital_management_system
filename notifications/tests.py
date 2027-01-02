@@ -134,6 +134,39 @@ class NotificationSchedulingTests(TestCase):
             ).exists()
         )
 
+    def test_cancelled_appointment_does_not_create_reminders(self):
+        cancelled_appointment = Appointment.objects.create(
+            patient=self.patient,
+            doctor=self.doctor,
+            appointment_date=timezone.localdate() + timedelta(days=5),
+            start_time=time(12, 0),
+            end_time=time(12, 30),
+            reason="Cancelled appointment",
+            status=Appointment.Status.CANCELLED,
+        )
+
+        self.assertFalse(
+            Notification.objects.filter(
+                appointment=cancelled_appointment
+            ).exists()
+        )
+
+    def test_cancelling_appointment_cancels_pending_reminders(self):
+        self.appointment.status = Appointment.Status.CANCELLED
+        self.appointment.save(update_fields=["status"])
+
+        notifications = Notification.objects.filter(
+            appointment=self.appointment
+        )
+
+        self.assertEqual(notifications.count(), 2)
+
+        self.assertFalse(
+            notifications.exclude(
+                status=Notification.Status.CANCELLED
+            ).exists()
+        )
+
 
 class NotificationDeliveryTests(TestCase):
 
@@ -254,4 +287,31 @@ class NotificationDeliveryTests(TestCase):
         self.assertIn(
             "Email server unavailable",
             notification.error_message,
+        )
+
+    @patch("notifications.services.send_notification")
+    def test_cancelled_appointment_reminders_are_not_sent(
+        self,
+        mock_send,
+    ):
+        notifications = Notification.objects.filter(
+            appointment=self.appointment
+        )
+
+        notifications.update(
+            scheduled_for=timezone.now() - timedelta(minutes=1)
+        )
+
+        self.appointment.status = Appointment.Status.CANCELLED
+        self.appointment.save(update_fields=["status"])
+
+        processed = process_due_notifications()
+
+        self.assertEqual(processed, 0)
+        mock_send.assert_not_called()
+
+        self.assertFalse(
+            notifications.exclude(
+                status=Notification.Status.CANCELLED
+            ).exists()
         )

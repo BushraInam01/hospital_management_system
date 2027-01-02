@@ -42,6 +42,10 @@
                             <th>End Time</th>
                             <th>Status</th>
                             <th>Reason</th>
+
+                            {% if user.role == "ADMIN" or user.role == "RECEPTIONIST" or user.role == "DOCTOR" %}
+                                <th>Action</th>
+                            {% endif %}
                         </tr>
                     </thead>
 
@@ -93,6 +97,23 @@
                                 <td>
                                     {{ appointment.reason }}
                                 </td>
+
+                                {% if user.role == "ADMIN" or user.role == "RECEPTIONIST" or user.role == "DOCTOR" %}
+                                    <td>
+                                        {% if appointment.status == "PENDING" or appointment.status == "CONFIRMED" %}
+                                            <a
+                                                href="{% url 'appointment-status-update' appointment.pk %}"
+                                                class="btn btn-sm btn-outline-primary"
+                                            >
+                                                Update Status
+                                            </a>
+                                        {% else %}
+                                            <span class="text-muted">
+                                                No actions
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                {% endif %}
                             </tr>
 
                         {% endfor %}

@@ -52,6 +52,14 @@ class InvoiceStatusSerializer(serializers.ModelSerializer):
         model = Invoice
         fields = ["status"]
 
+    def validate(self, attrs):
+        if "status" not in attrs:
+            raise serializers.ValidationError({
+                "status": "This field is required."
+            })
+
+        return attrs
+
     def update(self, instance, validated_data):
         return update_invoice_status(
             invoice=instance,

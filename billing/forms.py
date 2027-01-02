@@ -17,7 +17,7 @@ class InvoiceCreateForm(forms.Form):
 
         self.fields["appointment"].queryset = (
             Appointment.objects
-            .filter(status__in=["PENDING", "CONFIRMED"])
+            .exclude(status=Appointment.Status.CANCELLED)
             .select_related(
                 "patient__user",
                 "doctor__user",

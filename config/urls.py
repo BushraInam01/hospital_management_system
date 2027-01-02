@@ -15,11 +15,16 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 
+"""
+URL configuration for config project.
+"""
+
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
 from accounts.views import DashboardView
+from patients.doctor_views import DoctorPatientListView
 from patients.views import (
     PatientMedicalHistoryCreateView,
     PatientMedicalHistoryListView,
@@ -56,6 +61,11 @@ urlpatterns = [
         "patients/register/",
         PatientRegistrationView.as_view(),
         name="patient-register",
+    ),
+    path(
+        "patients/my-patients/",
+        DoctorPatientListView.as_view(),
+        name="doctor-patient-list",
     ),
     path(
         "patients/<int:patient_id>/medical-history/",

@@ -1,4 +1,5 @@
 from rest_framework import serializers
+
 from .models import Appointment
 
 
@@ -56,3 +57,10 @@ class AppointmentSerializer(serializers.ModelSerializer):
             })
 
         return attrs
+
+
+class AppointmentStatusSerializer(serializers.Serializer):
+
+    status = serializers.ChoiceField(
+        choices=Appointment.Status.choices,
+    )

@@ -1,6 +1,7 @@
 from io import BytesIO
 
 from django.http import FileResponse
+from django.utils import timezone
 
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
@@ -55,14 +56,27 @@ def generate_invoice_pdf(invoice):
         or invoice.doctor.user.username
     )
 
+    invoice_date = timezone.localtime(
+        invoice.issued_at
+    ).strftime("%d %B %Y")
+
     data = [
         ["Invoice Number", invoice.invoice_number],
-        ["Invoice Date", invoice.issued_at.strftime("%d %B %Y")],
+        ["Invoice Date", invoice_date],
         ["Patient", patient_name],
         ["Doctor", doctor_name],
         ["Specialization", invoice.doctor.specialization],
-        ["Appointment Date", invoice.appointment.appointment_date.strftime("%d %B %Y")],
-        ["Appointment Time", f"{invoice.appointment.start_time.strftime('%H:%M')} - {invoice.appointment.end_time.strftime('%H:%M')}"],
+        [
+            "Appointment Date",
+            invoice.appointment.appointment_date.strftime("%d %B %Y"),
+        ],
+        [
+            "Appointment Time",
+            (
+                f"{invoice.appointment.start_time.strftime('%H:%M')} - "
+                f"{invoice.appointment.end_time.strftime('%H:%M')}"
+            ),
+        ],
         ["Payment Status", invoice.get_status_display()],
         ["Consultation Fee", f"Rs. {invoice.amount:,.2f}"],
     ]

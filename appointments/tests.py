@@ -1,3 +1,4 @@
+
 from datetime import timedelta
 
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -9,7 +10,10 @@ from rest_framework.test import APITestCase
 
 from accounts.models import CustomUser
 from appointments.models import Appointment
-from appointments.services import book_appointment
+from appointments.services import (
+    book_appointment,
+    update_appointment_status,
+)
 from doctors.models import Doctor, DoctorSchedule
 from patients.models import Patient
 
@@ -72,15 +76,14 @@ class AppointmentTestDataMixin:
             phone="03001112222",
         )
 
-        # Find the next Monday.
         today = timezone.localdate()
         days_until_monday = (0 - today.weekday()) % 7
 
         if days_until_monday == 0:
             days_until_monday = 7
 
-        self.appointment_date = (
-            today + timedelta(days=days_until_monday)
+        self.appointment_date = today + timedelta(
+            days=days_until_monday
         )
 
         self.schedule = DoctorSchedule.objects.create(
@@ -137,7 +140,10 @@ class AppointmentBookingServiceTests(
     def test_admin_can_book_appointment(self):
         appointment = self.book(created_by=self.admin)
 
-        self.assertEqual(appointment.status, Appointment.Status.PENDING)
+        self.assertEqual(
+            appointment.status,
+            Appointment.Status.PENDING,
+        )
 
     def test_receptionist_can_book_appointment(self):
         appointment = self.book(created_by=self.receptionist)
@@ -227,6 +233,158 @@ class AppointmentBookingServiceTests(
         self.assertIsNotNone(new_appointment.pk)
 
 
+class AppointmentStatusServiceTests(
+    AppointmentTestDataMixin,
+    TestCase,
+):
+
+    def setUp(self):
+        self.create_test_data()
+        self.appointment = self.book()
+
+    def update_status(self, new_status, updated_by=None):
+        return update_appointment_status(
+            appointment=self.appointment,
+            status=new_status,
+            updated_by=updated_by or self.admin,
+        )
+
+    def test_admin_can_confirm_pending_appointment(self):
+        appointment = self.update_status(
+            Appointment.Status.CONFIRMED,
+        )
+
+        self.assertEqual(
+            appointment.status,
+            Appointment.Status.CONFIRMED,
+        )
+
+    def test_admin_can_cancel_pending_appointment(self):
+        appointment = self.update_status(
+            Appointment.Status.CANCELLED,
+        )
+
+        self.assertEqual(
+            appointment.status,
+            Appointment.Status.CANCELLED,
+        )
+
+    def test_admin_can_complete_confirmed_appointment(self):
+        self.update_status(Appointment.Status.CONFIRMED)
+
+        appointment = self.update_status(
+            Appointment.Status.COMPLETED,
+        )
+
+        self.assertEqual(
+            appointment.status,
+            Appointment.Status.COMPLETED,
+        )
+
+    def test_receptionist_can_confirm_appointment(self):
+        appointment = self.update_status(
+            Appointment.Status.CONFIRMED,
+            updated_by=self.receptionist,
+        )
+
+        self.assertEqual(
+            appointment.status,
+            Appointment.Status.CONFIRMED,
+        )
+
+    def test_receptionist_can_cancel_appointment(self):
+        appointment = self.update_status(
+            Appointment.Status.CANCELLED,
+            updated_by=self.receptionist,
+        )
+
+        self.assertEqual(
+            appointment.status,
+            Appointment.Status.CANCELLED,
+        )
+
+    def test_receptionist_cannot_complete_appointment(self):
+        self.update_status(Appointment.Status.CONFIRMED)
+
+        with self.assertRaises(PermissionDenied):
+            self.update_status(
+                Appointment.Status.COMPLETED,
+                updated_by=self.receptionist,
+            )
+
+    def test_doctor_can_complete_own_confirmed_appointment(self):
+        self.update_status(Appointment.Status.CONFIRMED)
+
+        appointment = self.update_status(
+            Appointment.Status.COMPLETED,
+            updated_by=self.doctor_user,
+        )
+
+        self.assertEqual(
+            appointment.status,
+            Appointment.Status.COMPLETED,
+        )
+
+    def test_doctor_cannot_confirm_appointment(self):
+        with self.assertRaises(PermissionDenied):
+            self.update_status(
+                Appointment.Status.CONFIRMED,
+                updated_by=self.doctor_user,
+            )
+
+    def test_doctor_cannot_update_another_doctors_appointment(self):
+        other_doctor_user = CustomUser.objects.create_user(
+            username="other_appointment_doctor",
+            password="TestPassword123!",
+            role=CustomUser.Role.DOCTOR,
+        )
+
+        self.update_status(Appointment.Status.CONFIRMED)
+
+        with self.assertRaises(PermissionDenied):
+            self.update_status(
+                Appointment.Status.COMPLETED,
+                updated_by=other_doctor_user,
+            )
+
+    def test_patient_cannot_change_appointment_status(self):
+        with self.assertRaises(PermissionDenied):
+            self.update_status(
+                Appointment.Status.CANCELLED,
+                updated_by=self.patient_user,
+            )
+
+    def test_completed_appointment_cannot_be_changed(self):
+        self.update_status(Appointment.Status.CONFIRMED)
+        self.update_status(Appointment.Status.COMPLETED)
+
+        with self.assertRaises(ValidationError):
+            self.update_status(Appointment.Status.CANCELLED)
+
+    def test_cancelled_appointment_cannot_be_changed(self):
+        self.update_status(Appointment.Status.CANCELLED)
+
+        with self.assertRaises(ValidationError):
+            self.update_status(Appointment.Status.CONFIRMED)
+
+    def test_pending_appointment_cannot_be_completed_directly(self):
+        with self.assertRaises(ValidationError):
+            self.update_status(
+                Appointment.Status.COMPLETED,
+                updated_by=self.doctor_user,
+            )
+
+    def test_invalid_status_is_rejected(self):
+        with self.assertRaises(ValidationError):
+            self.update_status("INVALID")
+
+    def test_appointment_cannot_be_confirmed_twice(self):
+        self.update_status(Appointment.Status.CONFIRMED)
+
+        with self.assertRaises(ValidationError):
+            self.update_status(Appointment.Status.CONFIRMED)
+
+
 class AppointmentFrontendViewTests(
     AppointmentTestDataMixin,
     TestCase,
@@ -305,6 +463,7 @@ class AppointmentAPITests(
         self.create_test_data()
 
         self.url = reverse("appointment-list-create-api")
+        self.status_url_name = "appointment-status-api"
 
         self.api_data = {
             "patient": self.patient.pk,
@@ -314,6 +473,21 @@ class AppointmentAPITests(
             "end_time": "10:30:00",
             "reason": "General checkup",
         }
+
+    def get_status_url(self, appointment):
+        return reverse(
+            self.status_url_name,
+            kwargs={"pk": appointment.pk},
+        )
+
+    def patch_status(self, appointment, user, new_status):
+        self.client.force_authenticate(user=user)
+
+        return self.client.patch(
+            self.get_status_url(appointment),
+            {"status": new_status},
+            format="json",
+        )
 
     def test_admin_can_view_appointments(self):
         self.client.force_authenticate(user=self.admin)
@@ -425,3 +599,206 @@ class AppointmentAPITests(
         )
 
         self.assertEqual(response.status_code, 400)
+
+    def test_admin_can_confirm_appointment_through_api(self):
+        appointment = self.book()
+
+        response = self.patch_status(
+            appointment,
+            self.admin,
+            Appointment.Status.CONFIRMED,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.data["status"],
+            Appointment.Status.CONFIRMED,
+        )
+
+    def test_admin_can_cancel_appointment_through_api(self):
+        appointment = self.book()
+
+        response = self.patch_status(
+            appointment,
+            self.admin,
+            Appointment.Status.CANCELLED,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.data["status"],
+            Appointment.Status.CANCELLED,
+        )
+
+    def test_admin_can_complete_confirmed_appointment_through_api(self):
+        appointment = self.book()
+        appointment.status = Appointment.Status.CONFIRMED
+        appointment.save(update_fields=["status"])
+
+        response = self.patch_status(
+            appointment,
+            self.admin,
+            Appointment.Status.COMPLETED,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.data["status"],
+            Appointment.Status.COMPLETED,
+        )
+
+    def test_receptionist_can_confirm_appointment_through_api(self):
+        appointment = self.book()
+
+        response = self.patch_status(
+            appointment,
+            self.receptionist,
+            Appointment.Status.CONFIRMED,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.data["status"],
+            Appointment.Status.CONFIRMED,
+        )
+
+    def test_receptionist_can_cancel_appointment_through_api(self):
+        appointment = self.book()
+
+        response = self.patch_status(
+            appointment,
+            self.receptionist,
+            Appointment.Status.CANCELLED,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.data["status"],
+            Appointment.Status.CANCELLED,
+        )
+
+    def test_receptionist_cannot_complete_appointment_through_api(self):
+        appointment = self.book()
+        appointment.status = Appointment.Status.CONFIRMED
+        appointment.save(update_fields=["status"])
+
+        response = self.patch_status(
+            appointment,
+            self.receptionist,
+            Appointment.Status.COMPLETED,
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_doctor_can_complete_own_confirmed_appointment_through_api(self):
+        appointment = self.book()
+        appointment.status = Appointment.Status.CONFIRMED
+        appointment.save(update_fields=["status"])
+
+        response = self.patch_status(
+            appointment,
+            self.doctor_user,
+            Appointment.Status.COMPLETED,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.data["status"],
+            Appointment.Status.COMPLETED,
+        )
+
+    def test_doctor_cannot_confirm_appointment_through_api(self):
+        appointment = self.book()
+
+        response = self.patch_status(
+            appointment,
+            self.doctor_user,
+            Appointment.Status.CONFIRMED,
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_doctor_cannot_update_another_doctors_appointment_through_api(self):
+        appointment = self.book()
+
+        other_doctor_user = CustomUser.objects.create_user(
+            username="other_api_doctor",
+            password="TestPassword123!",
+            role=CustomUser.Role.DOCTOR,
+        )
+
+        other_doctor = Doctor.objects.create(
+            user=other_doctor_user,
+            specialization="Neurology",
+            qualification="MBBS",
+            experience_years=3,
+            consultation_fee=2000,
+            phone="03002223333",
+        )
+
+        appointment.doctor = other_doctor
+        appointment.save(update_fields=["doctor"])
+
+        response = self.patch_status(
+            appointment,
+            self.doctor_user,
+            Appointment.Status.COMPLETED,
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_patient_cannot_change_own_appointment_status_through_api(self):
+        appointment = self.book()
+
+        response = self.patch_status(
+            appointment,
+            self.patient_user,
+            Appointment.Status.CANCELLED,
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_invalid_status_transition_returns_bad_request(self):
+        appointment = self.book()
+
+        response = self.patch_status(
+            appointment,
+            self.admin,
+            Appointment.Status.COMPLETED,
+        )
+
+        self.assertEqual(response.status_code, 400)
+
+    def test_invalid_status_value_returns_bad_request(self):
+        appointment = self.book()
+
+        response = self.patch_status(
+            appointment,
+            self.admin,
+            "INVALID",
+        )
+
+        self.assertEqual(response.status_code, 400)
+
+    def test_missing_status_returns_bad_request(self):
+        appointment = self.book()
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.get_status_url(appointment),
+            {},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+
+    def test_unauthenticated_user_cannot_update_appointment_status(self):
+        appointment = self.book()
+
+        response = self.client.patch(
+            self.get_status_url(appointment),
+            {"status": Appointment.Status.CONFIRMED},
+            format="json",
+        )
+
+        self.assertIn(response.status_code, (401, 403))

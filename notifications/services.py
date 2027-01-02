@@ -5,6 +5,8 @@ from django.conf import settings
 from django.core.mail import send_mail
 from django.utils import timezone
 
+from appointments.models import Appointment
+
 from .models import Notification
 
 
@@ -12,6 +14,9 @@ logger = logging.getLogger(__name__)
 
 
 def schedule_appointment_reminders(appointment):
+    if appointment.status == Appointment.Status.CANCELLED:
+        return
+
     patient_user = appointment.patient.user
 
     appointment_datetime = timezone.make_aware(
@@ -76,6 +81,8 @@ def process_due_notifications():
     notifications = Notification.objects.filter(
         status=Notification.Status.PENDING,
         scheduled_for__lte=timezone.now(),
+    ).exclude(
+        appointment__status=Appointment.Status.CANCELLED
     ).order_by("scheduled_for")
 
     processed = 0

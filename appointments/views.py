@@ -1,21 +1,24 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 
 from rest_framework import generics, serializers, status
+from rest_framework.exceptions import PermissionDenied as DRFPermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from accounts.models import CustomUser
-from doctors.models import Doctor
 from patients.models import Patient
 
-from .forms import AppointmentBookingForm
+from .forms import AppointmentBookingForm, AppointmentStatusForm
 from .models import Appointment
-from .serializers import AppointmentSerializer
-from .services import book_appointment
+from .serializers import (
+    AppointmentSerializer,
+    AppointmentStatusSerializer,
+)
+from .services import book_appointment, update_appointment_status
 
 
 def get_user_appointments(user):
@@ -124,6 +127,89 @@ class AppointmentListView(LoginRequiredMixin, View):
         )
 
 
+class AppointmentStatusUpdateView(
+    LoginRequiredMixin,
+    UserPassesTestMixin,
+    View,
+):
+
+    def test_func(self):
+        return self.request.user.role in (
+            CustomUser.Role.ADMIN,
+            CustomUser.Role.RECEPTIONIST,
+            CustomUser.Role.DOCTOR,
+        )
+
+    def handle_no_permission(self):
+        if self.request.user.is_authenticated:
+            raise PermissionDenied(
+                "You are not allowed to update appointment status."
+            )
+        return super().handle_no_permission()
+
+    def get_queryset(self):
+        return get_user_appointments(self.request.user)
+
+    def get_appointment(self):
+        return get_object_or_404(
+            self.get_queryset(),
+            pk=self.kwargs["pk"],
+        )
+
+    def get(self, request, pk):
+        appointment = self.get_appointment()
+
+        form = AppointmentStatusForm(
+            appointment=appointment,
+            user=request.user,
+        )
+
+        return render(
+            request,
+            "appointments/appointment_status_form.html",
+            {
+                "appointment": appointment,
+                "form": form,
+            },
+        )
+
+    def post(self, request, pk):
+        appointment = self.get_appointment()
+
+        form = AppointmentStatusForm(
+            request.POST,
+            appointment=appointment,
+            user=request.user,
+        )
+
+        if form.is_valid():
+            try:
+                update_appointment_status(
+                    appointment=appointment,
+                    status=form.cleaned_data["status"],
+                    updated_by=request.user,
+                )
+
+            except ValidationError as error:
+                form.add_error(None, error)
+
+            else:
+                messages.success(
+                    request,
+                    "Appointment status updated successfully.",
+                )
+                return redirect("appointment-list")
+
+        return render(
+            request,
+            "appointments/appointment_status_form.html",
+            {
+                "appointment": appointment,
+                "form": form,
+            },
+        )
+
+
 class AppointmentListCreateAPIView(generics.ListCreateAPIView):
 
     serializer_class = AppointmentSerializer
@@ -138,7 +224,7 @@ class AppointmentListCreateAPIView(generics.ListCreateAPIView):
             CustomUser.Role.RECEPTIONIST,
             CustomUser.Role.ADMIN,
         ):
-            raise PermissionDenied(
+            raise DRFPermissionDenied(
                 "You are not allowed to book appointments."
             )
 
@@ -161,9 +247,55 @@ class AppointmentListCreateAPIView(generics.ListCreateAPIView):
                 error.messages
             ) from error
 
+        except PermissionDenied as error:
+            raise DRFPermissionDenied(str(error)) from error
+
         output_serializer = self.get_serializer(appointment)
 
         return Response(
             output_serializer.data,
             status=status.HTTP_201_CREATED,
+        )
+
+
+class AppointmentStatusAPIView(generics.GenericAPIView):
+
+    serializer_class = AppointmentStatusSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return get_user_appointments(self.request.user)
+
+    def patch(self, request, *args, **kwargs):
+        appointment = get_object_or_404(
+            self.get_queryset(),
+            pk=kwargs["pk"],
+        )
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        try:
+            updated_appointment = update_appointment_status(
+                appointment=appointment,
+                status=serializer.validated_data["status"],
+                updated_by=request.user,
+            )
+
+        except ValidationError as error:
+            raise serializers.ValidationError(
+                error.messages
+            ) from error
+
+        except PermissionDenied as error:
+            raise DRFPermissionDenied(str(error)) from error
+
+        output_serializer = AppointmentSerializer(
+            updated_appointment,
+            context=self.get_serializer_context(),
+        )
+
+        return Response(
+            output_serializer.data,
+            status=status.HTTP_200_OK,
         )

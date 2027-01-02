@@ -1,3 +1,4 @@
+
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.utils import timezone
 from django.views.generic import TemplateView
@@ -32,7 +33,6 @@ class DashboardView(LoginRequiredMixin, TemplateView):
         context["role_display"] = user.get_role_display()
         context["today"] = today
 
-        # Role-based appointment visibility.
         appointments = Appointment.objects.select_related(
             "patient__user",
             "doctor__user",
@@ -50,13 +50,11 @@ class DashboardView(LoginRequiredMixin, TemplateView):
         ):
             appointments = appointments.none()
 
-        # Recent appointments.
         context["recent_appointments"] = appointments.order_by(
             "-appointment_date",
             "-start_time",
         )[:6]
 
-        # Appointment status statistics.
         status_counts = {
             "PENDING": appointments.filter(
                 status=Appointment.Status.PENDING
@@ -74,7 +72,6 @@ class DashboardView(LoginRequiredMixin, TemplateView):
 
         total_status_appointments = sum(status_counts.values())
 
-        # Calculate percentages safely in Python.
         status_percentages = {
             status: round(
                 (count / total_status_appointments) * 100
@@ -94,7 +91,6 @@ class DashboardView(LoginRequiredMixin, TemplateView):
             ],
         ).count()
 
-        # Role-based dashboard statistics.
         if user.role in (
             CustomUser.Role.ADMIN,
             CustomUser.Role.RECEPTIONIST,
@@ -165,7 +161,7 @@ class DashboardView(LoginRequiredMixin, TemplateView):
                     "count": appointments.values(
                         "patient_id"
                     ).distinct().count(),
-                    "url": "appointment-list",
+                    "url": "doctor-patient-list",
                     "link_text": "View Patients",
                     "icon": "bi-people",
                     "color": "green",
@@ -248,7 +244,6 @@ class DashboardView(LoginRequiredMixin, TemplateView):
                 else 0
             )
 
-        # Role-specific quick actions.
         if user.role == CustomUser.Role.ADMIN:
             context["quick_actions"] = [
                 {
@@ -350,9 +345,6 @@ class DashboardView(LoginRequiredMixin, TemplateView):
             ]
 
         return context
-
-
-# Existing DRF dashboard APIs — preserved.
 
 
 class AdminDashboardAPIView(APIView):

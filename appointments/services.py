@@ -19,13 +19,11 @@ def book_appointment(
     reason,
     created_by,
 ):
-    # 1. Authentication check
     if not created_by or not created_by.is_authenticated:
         raise PermissionDenied(
             "Authentication is required to book an appointment."
         )
 
-    # 2. Only Patient, Receptionist and Admin can book appointments
     allowed_roles = (
         CustomUser.Role.PATIENT,
         CustomUser.Role.RECEPTIONIST,
@@ -37,7 +35,6 @@ def book_appointment(
             "You are not allowed to book appointments."
         )
 
-    # 3. Patient can only book their own appointment
     if (
         created_by.role == CustomUser.Role.PATIENT
         and patient.user_id != created_by.pk
@@ -46,24 +43,20 @@ def book_appointment(
             "Patients can only book their own appointments."
         )
 
-    # 4. Appointment date cannot be in the past
     if appointment_date < timezone.localdate():
         raise ValidationError(
             "Appointment date cannot be in the past."
         )
 
-    # 5. Validate appointment time
     if start_time >= end_time:
         raise ValidationError(
             "Appointment end time must be later than start time."
         )
 
-    # 6. Lock doctor record during booking
     doctor = type(doctor).objects.select_for_update().get(
         pk=doctor.pk
     )
 
-    # 7. Find doctor's schedule for selected weekday
     weekday_codes = [
         DoctorSchedule.WeekDay.MONDAY,
         DoctorSchedule.WeekDay.TUESDAY,
@@ -87,7 +80,6 @@ def book_appointment(
             "Doctor is not available on the selected day."
         )
 
-    # 8. Appointment must fit inside doctor's working hours
     if (
         start_time < schedule.start_time
         or end_time > schedule.end_time
@@ -96,7 +88,6 @@ def book_appointment(
             "Appointment time must be within doctor's available hours."
         )
 
-    # 9. Check overlapping active appointments
     overlapping_appointment = Appointment.objects.filter(
         doctor=doctor,
         appointment_date=appointment_date,
@@ -113,7 +104,6 @@ def book_appointment(
             "Doctor already has an appointment during this time."
         )
 
-    # 10. Create appointment
     appointment = Appointment(
         patient=patient,
         doctor=doctor,
@@ -128,3 +118,84 @@ def book_appointment(
     appointment.save()
 
     return appointment
+
+
+@transaction.atomic
+def update_appointment_status(
+    *,
+    appointment,
+    status,
+    updated_by,
+):
+    if not updated_by or not updated_by.is_authenticated:
+        raise PermissionDenied(
+            "Authentication is required to update appointment status."
+        )
+
+    if status not in Appointment.Status.values:
+        raise ValidationError("Invalid appointment status.")
+
+    if updated_by.role == CustomUser.Role.ADMIN:
+        allowed_statuses = (
+            Appointment.Status.CONFIRMED,
+            Appointment.Status.CANCELLED,
+            Appointment.Status.COMPLETED,
+        )
+
+    elif updated_by.role == CustomUser.Role.RECEPTIONIST:
+        allowed_statuses = (
+            Appointment.Status.CONFIRMED,
+            Appointment.Status.CANCELLED,
+        )
+
+    elif updated_by.role == CustomUser.Role.DOCTOR:
+        allowed_statuses = (
+            Appointment.Status.COMPLETED,
+        )
+
+        if appointment.doctor.user_id != updated_by.pk:
+            raise PermissionDenied(
+                "Doctors can only update their own appointments."
+            )
+
+    else:
+        raise PermissionDenied(
+            "You are not allowed to update appointment status."
+        )
+
+    if status not in allowed_statuses:
+        raise PermissionDenied(
+            "You are not allowed to set this appointment status."
+        )
+
+    locked_appointment = Appointment.objects.select_for_update().get(
+        pk=appointment.pk
+    )
+
+    allowed_transitions = {
+        Appointment.Status.PENDING: (
+            Appointment.Status.CONFIRMED,
+            Appointment.Status.CANCELLED,
+        ),
+        Appointment.Status.CONFIRMED: (
+            Appointment.Status.COMPLETED,
+            Appointment.Status.CANCELLED,
+        ),
+    }
+
+    valid_next_statuses = allowed_transitions.get(
+        locked_appointment.status,
+        (),
+    )
+
+    if status not in valid_next_statuses:
+        raise ValidationError(
+            f"Appointment cannot be changed from "
+            f"{locked_appointment.get_status_display()} to "
+            f"{Appointment(status=status).get_status_display()}."
+        )
+
+    locked_appointment.status = status
+    locked_appointment.save(update_fields=["status", "updated_at"])
+
+    return locked_appointment

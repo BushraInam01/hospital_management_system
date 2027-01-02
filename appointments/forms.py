@@ -24,32 +24,27 @@ class AppointmentBookingForm(forms.ModelForm):
             "patient": forms.Select(
                 attrs={"class": "form-select"}
             ),
-
             "doctor": forms.Select(
                 attrs={"class": "form-select"}
             ),
-
             "appointment_date": forms.DateInput(
                 attrs={
                     "class": "form-control",
                     "type": "date",
                 }
             ),
-
             "start_time": forms.TimeInput(
                 attrs={
                     "class": "form-control",
                     "type": "time",
                 }
             ),
-
             "end_time": forms.TimeInput(
                 attrs={
                     "class": "form-control",
                     "type": "time",
                 }
             ),
-
             "reason": forms.Textarea(
                 attrs={
                     "class": "form-control",
@@ -86,3 +81,62 @@ class AppointmentBookingForm(forms.ModelForm):
             )
 
         return cleaned_data
+
+
+class AppointmentStatusForm(forms.Form):
+
+    status = forms.ChoiceField(
+        choices=[],
+        label="Appointment Status",
+        widget=forms.Select(
+            attrs={"class": "form-select"}
+        ),
+    )
+
+    def __init__(self, *args, appointment, user, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        available_statuses = []
+
+        current_status = appointment.status
+        user_role = getattr(user, "role", None)
+
+        if user_role == "ADMIN":
+            if current_status == Appointment.Status.PENDING:
+                available_statuses = [
+                    Appointment.Status.CONFIRMED,
+                    Appointment.Status.CANCELLED,
+                ]
+            elif current_status == Appointment.Status.CONFIRMED:
+                available_statuses = [
+                    Appointment.Status.COMPLETED,
+                    Appointment.Status.CANCELLED,
+                ]
+
+        elif user_role == "RECEPTIONIST":
+            if current_status == Appointment.Status.PENDING:
+                available_statuses = [
+                    Appointment.Status.CONFIRMED,
+                    Appointment.Status.CANCELLED,
+                ]
+            elif current_status == Appointment.Status.CONFIRMED:
+                available_statuses = [
+                    Appointment.Status.CANCELLED,
+                ]
+
+        elif user_role == "DOCTOR":
+            if (
+                current_status == Appointment.Status.CONFIRMED
+                and appointment.doctor.user_id == user.pk
+            ):
+                available_statuses = [
+                    Appointment.Status.COMPLETED,
+                ]
+
+        self.fields["status"].choices = [
+            ("", "Select Status"),
+            *[
+                (status, Appointment.Status(status).label)
+                for status in available_statuses
+            ],
+        ]

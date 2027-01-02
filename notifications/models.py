@@ -11,6 +11,7 @@ class Notification(models.Model):
         PENDING = "PENDING", "Pending"
         SENT = "SENT", "Sent"
         FAILED = "FAILED", "Failed"
+        CANCELLED = "CANCELLED", "Cancelled"
 
     appointment = models.ForeignKey(
         "appointments.Appointment",

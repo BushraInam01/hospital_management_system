@@ -1,5 +1,5 @@
-from django.contrib.auth.mixins import LoginRequiredMixin
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.views import View
@@ -13,7 +13,7 @@ from billing.forms import InvoiceCreateForm, InvoiceStatusForm
 from billing.models import Invoice
 from billing.pdf import generate_invoice_pdf
 from billing.serializers import InvoiceSerializer, InvoiceStatusSerializer
-from billing.services import create_invoice
+from billing.services import create_invoice, update_invoice_status
 
 
 def get_invoice_queryset(user):
@@ -39,6 +39,7 @@ def get_invoice_queryset(user):
 
 
 class CanCreateInvoice(BasePermission):
+
     def has_permission(self, request, view):
         if request.method == "POST":
             return request.user.role in (
@@ -58,19 +59,20 @@ class InvoiceListView(LoginRequiredMixin, ListView):
         return get_invoice_queryset(self.request.user)
 
 
-class InvoiceCreateView(LoginRequiredMixin, FormView):
+class InvoiceCreateView(
+    LoginRequiredMixin,
+    UserPassesTestMixin,
+    FormView,
+):
     template_name = "billing/invoice_form.html"
     form_class = InvoiceCreateForm
     success_url = reverse_lazy("invoice-list")
 
-    def dispatch(self, request, *args, **kwargs):
-        if request.user.role not in (
+    def test_func(self):
+        return self.request.user.role in (
             CustomUser.Role.ADMIN,
             CustomUser.Role.RECEPTIONIST,
-        ):
-            raise PermissionDenied
-
-        return super().dispatch(request, *args, **kwargs)
+        )
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
@@ -90,23 +92,42 @@ class InvoiceCreateView(LoginRequiredMixin, FormView):
         return super().form_valid(form)
 
 
-class InvoiceStatusUpdateView(LoginRequiredMixin, UpdateView):
+class InvoiceStatusUpdateView(
+    LoginRequiredMixin,
+    UserPassesTestMixin,
+    UpdateView,
+):
     model = Invoice
     form_class = InvoiceStatusForm
     template_name = "billing/invoice_status_form.html"
     success_url = reverse_lazy("invoice-list")
 
-    def dispatch(self, request, *args, **kwargs):
-        if request.user.role not in (
+    def test_func(self):
+        return self.request.user.role in (
             CustomUser.Role.ADMIN,
             CustomUser.Role.RECEPTIONIST,
-        ):
-            raise PermissionDenied
-
-        return super().dispatch(request, *args, **kwargs)
+        )
 
     def get_queryset(self):
         return get_invoice_queryset(self.request.user)
+
+    def form_valid(self, form):
+        invoice = get_object_or_404(
+            self.get_queryset(),
+            pk=self.object.pk,
+        )
+
+        try:
+            update_invoice_status(
+                invoice=invoice,
+                status=form.cleaned_data["status"],
+                updated_by=self.request.user,
+            )
+        except ValidationError as exc:
+            form.add_error(None, exc)
+            return self.form_invalid(form)
+
+        return redirect(self.get_success_url())
 
 
 class InvoicePDFView(LoginRequiredMixin, View):

@@ -16,6 +16,7 @@ from patients.models import Patient
 
 
 class BillingTestDataMixin:
+
     def create_user(self, username, role):
         return CustomUser.objects.create_user(
             username=username,
@@ -94,6 +95,18 @@ class InvoiceServiceTests(BillingTestDataMixin, TestCase):
         )
 
         self.assertIsNotNone(invoice.pk)
+
+    def test_completed_appointment_invoice_can_be_created(self):
+        self.appointment.status = Appointment.Status.COMPLETED
+        self.appointment.save()
+
+        invoice = create_invoice(
+            appointment=self.appointment,
+            created_by=self.admin,
+        )
+
+        self.assertIsNotNone(invoice.pk)
+        self.assertEqual(invoice.appointment, self.appointment)
 
     def test_doctor_cannot_create_invoice(self):
         with self.assertRaises(PermissionDenied):
@@ -301,6 +314,24 @@ class InvoiceFrontendTests(BillingTestDataMixin, TestCase):
             ).exists()
         )
 
+    def test_admin_can_generate_invoice_for_completed_appointment_from_frontend(self):
+        self.appointment.status = Appointment.Status.COMPLETED
+        self.appointment.save()
+
+        self.client.force_login(self.admin)
+
+        response = self.client.post(
+            reverse("invoice-create"),
+            {"appointment": self.appointment.pk},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(
+            Invoice.objects.filter(
+                appointment=self.appointment
+            ).exists()
+        )
+
     def test_patient_cannot_update_invoice_status(self):
         invoice = create_invoice(
             appointment=self.appointment,
@@ -313,6 +344,60 @@ class InvoiceFrontendTests(BillingTestDataMixin, TestCase):
         )
 
         self.assertEqual(response.status_code, 403)
+
+    def test_admin_can_update_invoice_status_from_frontend(self):
+        invoice = create_invoice(
+            appointment=self.appointment,
+            created_by=self.admin,
+        )
+        self.client.force_login(self.admin)
+
+        response = self.client.post(
+            reverse("invoice-status-update", args=[invoice.pk]),
+            {"status": Invoice.Status.PAID},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, Invoice.Status.PAID)
+
+    def test_cancelled_invoice_cannot_be_updated_from_frontend(self):
+        invoice = create_invoice(
+            appointment=self.appointment,
+            created_by=self.admin,
+        )
+        invoice.status = Invoice.Status.CANCELLED
+        invoice.save()
+
+        self.client.force_login(self.admin)
+
+        response = self.client.post(
+            reverse("invoice-status-update", args=[invoice.pk]),
+            {"status": Invoice.Status.PAID},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, Invoice.Status.CANCELLED)
+
+    def test_logged_out_user_is_redirected_from_invoice_creation(self):
+        response = self.client.get(reverse("invoice-create"))
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login/", response.url)
+
+    def test_logged_out_user_is_redirected_from_invoice_status(self):
+        invoice = create_invoice(
+            appointment=self.appointment,
+            created_by=self.admin,
+        )
+
+        response = self.client.get(
+            reverse("invoice-status-update", args=[invoice.pk])
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login/", response.url)
 
     def test_patient_can_download_own_invoice_pdf(self):
         invoice = create_invoice(
@@ -389,6 +474,25 @@ class InvoiceAPITests(BillingTestDataMixin, APITestCase):
             ).exists()
         )
 
+    def test_admin_can_create_invoice_for_completed_appointment_through_api(self):
+        self.appointment.status = Appointment.Status.COMPLETED
+        self.appointment.save()
+
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.post(
+            reverse("invoice-api"),
+            {"appointment": self.appointment.pk},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertTrue(
+            Invoice.objects.filter(
+                appointment=self.appointment
+            ).exists()
+        )
+
     def test_patient_cannot_update_invoice_status_through_api(self):
         invoice = create_invoice(
             appointment=self.appointment,
@@ -420,3 +524,22 @@ class InvoiceAPITests(BillingTestDataMixin, APITestCase):
         self.assertEqual(response.status_code, 200)
         invoice.refresh_from_db()
         self.assertEqual(invoice.status, Invoice.Status.PAID)
+
+    def test_empty_patch_does_not_update_invoice_status(self):
+        invoice = create_invoice(
+            appointment=self.appointment,
+            created_by=self.admin,
+        )
+
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            reverse("invoice-status-api", args=[invoice.pk]),
+            {},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, Invoice.Status.UNPAID)

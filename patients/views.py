@@ -1,9 +1,9 @@
+
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
 from django.views import View
 
 from rest_framework import status
@@ -19,7 +19,11 @@ from .serializers import (
     MedicalHistorySerializer,
     PatientRegistrationSerializer,
 )
-from .services import register_patient, create_medical_history
+from .services import (
+    create_medical_history,
+    doctor_has_patient_access,
+    register_patient,
+)
 
 
 class PatientRegistrationAPIView(APIView):
@@ -63,7 +67,7 @@ class PatientRegistrationView(
                 "Only Admin and Receptionist can register patients."
             )
 
-        return redirect(self.get_login_url())
+        return super().handle_no_permission()
 
     def get(self, request):
         form = PatientRegistrationForm()
@@ -135,16 +139,38 @@ class PatientMedicalHistoryAPIView(APIView):
             pk=patient_id,
         )
 
-        if request.user.role in ("ADMIN", "DOCTOR"):
+        if request.user.role == "ADMIN":
             pass
+
+        elif request.user.role == "DOCTOR":
+            if not doctor_has_patient_access(
+                doctor_user=request.user,
+                patient=patient,
+            ):
+                return Response(
+                    {
+                        "detail": (
+                            "You can only view medical history "
+                            "of your own patients."
+                        )
+                    },
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
         elif (
             request.user.role == "PATIENT"
             and patient.user_id == request.user.id
         ):
             pass
+
         else:
             return Response(
-                {"detail": "You do not have permission to view this medical history."},
+                {
+                    "detail": (
+                        "You do not have permission to view "
+                        "this medical history."
+                    )
+                },
                 status=status.HTTP_403_FORBIDDEN,
             )
 
@@ -167,6 +193,23 @@ class PatientMedicalHistoryAPIView(APIView):
             )
 
         patient = get_object_or_404(Patient, pk=patient_id)
+
+        if (
+            request.user.role == "DOCTOR"
+            and not doctor_has_patient_access(
+                doctor_user=request.user,
+                patient=patient,
+            )
+        ):
+            return Response(
+                {
+                    "detail": (
+                        "You can only add medical history "
+                        "for your own patients."
+                    )
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         serializer = MedicalHistorySerializer(
             data=request.data,
@@ -199,13 +242,24 @@ class PatientMedicalHistoryListView(LoginRequiredMixin, View):
             pk=patient_id,
         )
 
-        if request.user.role in ("ADMIN", "DOCTOR"):
+        if request.user.role == "ADMIN":
             pass
+
+        elif request.user.role == "DOCTOR":
+            if not doctor_has_patient_access(
+                doctor_user=request.user,
+                patient=patient,
+            ):
+                raise PermissionDenied(
+                    "You can only view medical history of your own patients."
+                )
+
         elif (
             request.user.role == "PATIENT"
             and patient.user_id == request.user.id
         ):
             pass
+
         else:
             raise PermissionDenied(
                 "You do not have permission to view this medical history."
@@ -242,10 +296,26 @@ class PatientMedicalHistoryCreateView(
                 "Only Admin and Doctor can add medical history."
             )
 
-        return redirect(self.get_login_url())
+        return super().handle_no_permission()
+
+    def get_patient(self, patient_id):
+        patient = get_object_or_404(Patient, pk=patient_id)
+
+        if (
+            self.request.user.role == "DOCTOR"
+            and not doctor_has_patient_access(
+                doctor_user=self.request.user,
+                patient=patient,
+            )
+        ):
+            raise PermissionDenied(
+                "You can only add medical history for your own patients."
+            )
+
+        return patient
 
     def get(self, request, patient_id):
-        patient = get_object_or_404(Patient, pk=patient_id)
+        patient = self.get_patient(patient_id)
 
         form = MedicalHistoryForm()
 
@@ -259,7 +329,7 @@ class PatientMedicalHistoryCreateView(
         )
 
     def post(self, request, patient_id):
-        patient = get_object_or_404(Patient, pk=patient_id)
+        patient = self.get_patient(patient_id)
 
         form = MedicalHistoryForm(request.POST)
 

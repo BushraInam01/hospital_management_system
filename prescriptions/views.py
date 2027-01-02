@@ -5,11 +5,10 @@ from django.http import FileResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 
-
 from rest_framework import generics, serializers, status
+from rest_framework.exceptions import PermissionDenied as DRFPermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.exceptions import PermissionDenied as DRFPermissionDenied
 
 from accounts.models import CustomUser
 
@@ -46,10 +45,7 @@ def get_prescription_queryset(user):
     if user.role == CustomUser.Role.DOCTOR:
         return queryset.filter(doctor__user=user)
 
-    if user.role in (
-        CustomUser.Role.ADMIN,
-        CustomUser.Role.RECEPTIONIST,
-    ):
+    if user.role == CustomUser.Role.ADMIN:
         return queryset
 
     return queryset.none()
@@ -69,10 +65,7 @@ def get_lab_report_queryset(user):
     if user.role == CustomUser.Role.DOCTOR:
         return queryset.filter(doctor__user=user)
 
-    if user.role in (
-        CustomUser.Role.ADMIN,
-        CustomUser.Role.RECEPTIONIST,
-    ):
+    if user.role == CustomUser.Role.ADMIN:
         return queryset
 
     return queryset.none()

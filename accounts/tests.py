@@ -6,6 +6,32 @@ from django.urls import reverse
 User = get_user_model()
 
 
+class CustomUserManagerTests(TestCase):
+
+    def test_create_superuser_defaults_to_admin_role(self):
+        user = User.objects.create_superuser(
+            username="superuser_role_test",
+            email="admin@example.com",
+            password="TestPassword123!",
+        )
+
+        self.assertEqual(user.role, User.Role.ADMIN)
+        self.assertTrue(user.is_superuser)
+        self.assertTrue(user.is_staff)
+        self.assertTrue(user.is_active)
+
+    def test_create_superuser_preserves_explicit_role(self):
+        user = User.objects.create_superuser(
+            username="explicit_role_test",
+            email="doctor_admin@example.com",
+            password="TestPassword123!",
+            role=User.Role.DOCTOR,
+        )
+
+        self.assertEqual(user.role, User.Role.DOCTOR)
+        self.assertTrue(user.is_superuser)
+
+
 class DashboardTests(TestCase):
 
     def setUp(self):
